@@ -42,3 +42,10 @@ middlewares:
 You only need to add the last line to your config file.
 
 * Restart EFB.
+
+## Development
+
+```bash
+uv sync
+uv run pyrefly check
+```

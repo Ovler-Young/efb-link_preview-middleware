@@ -5,10 +5,12 @@ import logging
 import string
 from urllib.parse import quote
 import urllib.request
+from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Optional
+from typing import BinaryIO, Optional, cast
 
 from ehforwarderbot import Middleware, Message, MsgType, coordinator
+from ehforwarderbot.types import ModuleID
 from bs4 import BeautifulSoup
 
 from . import __version__ as version
@@ -108,7 +110,7 @@ class LinkPreview:
         # else
         return ""
 
-    def _get_image(self, soup):
+    def _get_image(self, soup) -> str:
         """
         Extract preview image from the given web page.
         """
@@ -135,7 +137,7 @@ class LinkPreviewMiddleware(Middleware):
     Author: Catbaron <https://github.com/catbaron>
     """
 
-    middleware_id = "catbaron.link_preview"
+    middleware_id = ModuleID("catbaron.link_preview")
     middleware_name = "Link Preview Middleware"
     __version__ = version.__version__
     logger: logging.Logger = logging.getLogger("plugins.%s.MessageLinkPreviewMiddleware" % middleware_id)
@@ -194,13 +196,15 @@ class LinkPreviewMiddleware(Middleware):
 
         if lp.type.startswith('image') and lp.image:
             suffix = os.path.splitext(lp.image_url)[1]
-            message.file = NamedTemporaryFile(suffix=suffix)
-            message.filename = os.path.basename(message.file.name)
-            message.file.write(lp.image)
-            message.file.file.seek(0)
+            file = NamedTemporaryFile(suffix=suffix)
+            # The stubs do not count the wrapper as a BinaryIO; it passes every call on to the file.
+            message.file = cast(BinaryIO, file)
+            message.filename = os.path.basename(file.name)
+            file.write(lp.image)
+            file.file.seek(0)
             message.type = MsgType.Image
             message.mime = lp.type
-            message.path = message.file.name
+            message.path = Path(file.name)
 
         message.text = text
         return message
