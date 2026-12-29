@@ -40,3 +40,8 @@ include = ["efb_link_preview_middleware*"]
 
 [tool.pyrefly]
 project-includes = ["efb_link_preview_middleware"]
+preset = "strict"
+
+[tool.pyrefly.errors]
+# typing.override exists only from Python 3.12
+missing-override-decorator = false

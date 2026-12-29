@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from typing import BinaryIO, Optional, cast
 
 from ehforwarderbot import Middleware, Message, MsgType, coordinator
-from ehforwarderbot.types import ModuleID
+from ehforwarderbot.types import InstanceID, ModuleID
 from bs4 import BeautifulSoup, Tag
 
 from . import __version__ as version
@@ -22,7 +22,7 @@ class LinkPreview:
         self.desc = ''
         self.title = ''
         self.image_url = ''
-        self.image = None
+        self.image: bytes | None = None
         if any(ord(c) > 127 for c in url):
             url = quote(url, safe = string.printable)
 
@@ -47,7 +47,7 @@ class LinkPreview:
         if self.image_url:
             self.image = self._read_url(self.image_url, headers)
 
-    def _read_url(self, url, headers: dict[str, str]):
+    def _read_url(self, url: str, headers: dict[str, str]) -> bytes:
         req = urllib.request.Request(url=url, headers=headers)
         return urllib.request.urlopen(req).read()
 
@@ -151,8 +151,8 @@ class LinkPreviewMiddleware(Middleware):
     logger: logging.Logger = logging.getLogger("plugins.%s.MessageLinkPreviewMiddleware" % middleware_id)
 
 
-    def __init__(self, instance_id=None) -> None:
-        super().__init__()
+    def __init__(self, instance_id: InstanceID | None = None) -> None:
+        super().__init__(instance_id)
 
     def sent_by_master(self, message: Message) -> bool:
         return message.deliver_to != coordinator.master
