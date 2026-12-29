@@ -16,7 +16,7 @@
 You need to use **MessageBlocker** on top of [EFB](https://ehforwarderbot.readthedocs.io). Please check the document and install EFB first.
 
 ## Dependense
-* Python >=3.6
+* Python >=3.10
 * EFB >=2.0.0b15
 * beautifulsoup4
 
@@ -42,3 +42,10 @@ middlewares:
 You only need to add the last line to your config file.
 
 * Restart EFB.
+
+## Development
+
+```bash
+uv sync
+uv run pyrefly check
+```

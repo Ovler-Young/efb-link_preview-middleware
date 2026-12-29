@@ -5,22 +5,24 @@ import logging
 import string
 from urllib.parse import quote
 import urllib.request
+from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Optional
+from typing import BinaryIO, Optional, cast
 
 from ehforwarderbot import Middleware, Message, MsgType, coordinator
-from bs4 import BeautifulSoup
+from ehforwarderbot.types import InstanceID, ModuleID
+from bs4 import BeautifulSoup, Tag
 
 from . import __version__ as version
 # from link_preview import link_preview
 
 class LinkPreview:
-    def __init__(self, url):
+    def __init__(self, url: str) -> None:
         self.type = ''
         self.desc = ''
         self.title = ''
         self.image_url = ''
-        self.image = None
+        self.image: bytes | None = None
         if any(ord(c) > 127 for c in url):
             url = quote(url, safe = string.printable)
 
@@ -45,22 +47,26 @@ class LinkPreview:
         if self.image_url:
             self.image = self._read_url(self.image_url, headers)
 
-    def _read_url(self, url, headers):
+    def _read_url(self, url: str, headers: dict[str, str]) -> bytes:
         req = urllib.request.Request(url=url, headers=headers)
         return urllib.request.urlopen(req).read()
 
     # _get_*() functions refer to https://github.com/ludbek/webpreview
-    def _get_title(self, soup):
+    def _get_title(self, soup: BeautifulSoup):
         """
         Extract title from the given web page.
         """
         # Extract title following OG
         try:
-            og_site_name = soup.find('meta', attrs={'property': 'og:site_name'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:site_name'})
+            assert isinstance(tag, Tag)
+            og_site_name = str(tag['content'])
         except:
             og_site_name = ''
         try:
-            og_title = soup.find('meta', attrs={'property': 'og:title'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:title'})
+            assert isinstance(tag, Tag)
+            og_title = str(tag['content'])
         except:
             og_title = ''
         if og_site_name and og_title:
@@ -79,13 +85,15 @@ class LinkPreview:
         # if no title, h1 return None
         return ""
 
-    def _get_description(self, soup):
+    def _get_description(self, soup: BeautifulSoup):
         """
         Extract description from the given web page.
         """
         # Extract title following OG
         try:
-            og_description = soup.find('meta', attrs={'property': 'og:description'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:description'})
+            assert isinstance(tag, Tag)
+            og_description = str(tag['content'])
         except:
             og_description = ''
         if og_description:
@@ -104,17 +112,19 @@ class LinkPreview:
         # else extract preview from the first <p>
         first_p = soup.find('p')
         if (first_p and first_p.string != ""):
-            return first_p.string
+            return first_p.text
         # else
         return ""
 
-    def _get_image(self, soup):
+    def _get_image(self, soup: BeautifulSoup) -> str:
         """
         Extract preview image from the given web page.
         """
         # Extract title following OG
         try:
-            og_image = soup.find('meta', attrs={'property': 'og:image'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:image'})
+            assert isinstance(tag, Tag)
+            og_image = str(tag['content'])
         except:
             og_image = ''
         if og_image:
@@ -124,8 +134,8 @@ class LinkPreview:
         first_h1 = soup.find('h1')
         if first_h1:
             first_image = first_h1.find_next_sibling('img')
-            if first_image and first_image['src'] != "":
-                return first_image['src']
+            if isinstance(first_image, Tag) and first_image['src'] != "":
+                return str(first_image['src'])
         return ""
 
 class LinkPreviewMiddleware(Middleware):
@@ -135,14 +145,14 @@ class LinkPreviewMiddleware(Middleware):
     Author: Catbaron <https://github.com/catbaron>
     """
 
-    middleware_id = "catbaron.link_preview"
+    middleware_id = ModuleID("catbaron.link_preview")
     middleware_name = "Link Preview Middleware"
     __version__ = version.__version__
     logger: logging.Logger = logging.getLogger("plugins.%s.MessageLinkPreviewMiddleware" % middleware_id)
 
 
-    def __init__(self, instance_id=None):
-        super().__init__()
+    def __init__(self, instance_id: InstanceID | None = None) -> None:
+        super().__init__(instance_id)
 
     def sent_by_master(self, message: Message) -> bool:
         return message.deliver_to != coordinator.master
@@ -194,13 +204,15 @@ class LinkPreviewMiddleware(Middleware):
 
         if lp.type.startswith('image') and lp.image:
             suffix = os.path.splitext(lp.image_url)[1]
-            message.file = NamedTemporaryFile(suffix=suffix)
-            message.filename = os.path.basename(message.file.name)
-            message.file.write(lp.image)
-            message.file.file.seek(0)
+            file = NamedTemporaryFile(suffix=suffix)
+            # The stubs do not count the wrapper as a BinaryIO; it passes every call on to the file.
+            message.file = cast(BinaryIO, file)
+            message.filename = os.path.basename(file.name)
+            file.write(lp.image)
+            file.file.seek(0)
             message.type = MsgType.Image
             message.mime = lp.type
-            message.path = message.file.name
+            message.path = Path(file.name)
 
         message.text = text
         return message

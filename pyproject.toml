@@ -1,0 +1,47 @@
+[project]
+name = "efb_link_preview_middleware"
+dynamic = ["version"]
+description = "WeChat Middleware of EH Forwarder Bot for link preview"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "catbaron", email = "catbaron@live.cn" }]
+keywords = ["ehforwarderbot", "EH Forwarder Bot", "EH Forwarder Bot Middleware", "chatbot", "link preview"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Communications :: Chat",
+    "Topic :: Utilities",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "ehforwarderbot>=2.0.0b15",
+    "python-telegram-bot>=10.0.0,<21.0.0",
+    "beautifulsoup4",
+]
+
+[project.entry-points."ehforwarderbot.middleware"]
+"catbaron.link_preview" = "efb_link_preview_middleware:LinkPreviewMiddleware"
+
+[dependency-groups]
+# ehforwarderbot imports pkg_resources, which setuptools 82 dropped
+dev = ["pyrefly", "setuptools<82"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = { attr = "efb_link_preview_middleware.__version__.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["efb_link_preview_middleware*"]
+
+[tool.pyrefly]
+project-includes = ["efb_link_preview_middleware"]
+preset = "strict"
+
+[tool.pyrefly.errors]
+# typing.override exists only from Python 3.12
+missing-override-decorator = false
