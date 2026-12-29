@@ -11,13 +11,13 @@ from typing import BinaryIO, Optional, cast
 
 from ehforwarderbot import Middleware, Message, MsgType, coordinator
 from ehforwarderbot.types import ModuleID
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from . import __version__ as version
 # from link_preview import link_preview
 
 class LinkPreview:
-    def __init__(self, url):
+    def __init__(self, url: str) -> None:
         self.type = ''
         self.desc = ''
         self.title = ''
@@ -47,22 +47,26 @@ class LinkPreview:
         if self.image_url:
             self.image = self._read_url(self.image_url, headers)
 
-    def _read_url(self, url, headers):
+    def _read_url(self, url, headers: dict[str, str]):
         req = urllib.request.Request(url=url, headers=headers)
         return urllib.request.urlopen(req).read()
 
     # _get_*() functions refer to https://github.com/ludbek/webpreview
-    def _get_title(self, soup):
+    def _get_title(self, soup: BeautifulSoup):
         """
         Extract title from the given web page.
         """
         # Extract title following OG
         try:
-            og_site_name = soup.find('meta', attrs={'property': 'og:site_name'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:site_name'})
+            assert isinstance(tag, Tag)
+            og_site_name = str(tag['content'])
         except:
             og_site_name = ''
         try:
-            og_title = soup.find('meta', attrs={'property': 'og:title'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:title'})
+            assert isinstance(tag, Tag)
+            og_title = str(tag['content'])
         except:
             og_title = ''
         if og_site_name and og_title:
@@ -81,13 +85,15 @@ class LinkPreview:
         # if no title, h1 return None
         return ""
 
-    def _get_description(self, soup):
+    def _get_description(self, soup: BeautifulSoup):
         """
         Extract description from the given web page.
         """
         # Extract title following OG
         try:
-            og_description = soup.find('meta', attrs={'property': 'og:description'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:description'})
+            assert isinstance(tag, Tag)
+            og_description = str(tag['content'])
         except:
             og_description = ''
         if og_description:
@@ -106,17 +112,19 @@ class LinkPreview:
         # else extract preview from the first <p>
         first_p = soup.find('p')
         if (first_p and first_p.string != ""):
-            return first_p.string
+            return first_p.text
         # else
         return ""
 
-    def _get_image(self, soup) -> str:
+    def _get_image(self, soup: BeautifulSoup) -> str:
         """
         Extract preview image from the given web page.
         """
         # Extract title following OG
         try:
-            og_image = soup.find('meta', attrs={'property': 'og:image'})['content']
+            tag = soup.find('meta', attrs={'property': 'og:image'})
+            assert isinstance(tag, Tag)
+            og_image = str(tag['content'])
         except:
             og_image = ''
         if og_image:
@@ -126,8 +134,8 @@ class LinkPreview:
         first_h1 = soup.find('h1')
         if first_h1:
             first_image = first_h1.find_next_sibling('img')
-            if first_image and first_image['src'] != "":
-                return first_image['src']
+            if isinstance(first_image, Tag) and first_image['src'] != "":
+                return str(first_image['src'])
         return ""
 
 class LinkPreviewMiddleware(Middleware):
@@ -143,7 +151,7 @@ class LinkPreviewMiddleware(Middleware):
     logger: logging.Logger = logging.getLogger("plugins.%s.MessageLinkPreviewMiddleware" % middleware_id)
 
 
-    def __init__(self, instance_id=None):
+    def __init__(self, instance_id=None) -> None:
         super().__init__()
 
     def sent_by_master(self, message: Message) -> bool:
