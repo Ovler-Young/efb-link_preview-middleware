@@ -14,7 +14,7 @@ classifiers = [
     "Topic :: Communications :: Chat",
     "Topic :: Utilities",
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = [
     "ehforwarderbot>=2.0.0b15",
     "python-telegram-bot>=10.0.0,<21.0.0",
@@ -39,10 +39,6 @@ version = { attr = "efb_link_preview_middleware.__version__.__version__" }
 include = ["efb_link_preview_middleware*"]
 
 [tool.pyrefly]
-python-version = "3.12"  # where the server is going; the code still has to run on 3.10
+python-version = "3.12"
 project-includes = ["efb_link_preview_middleware"]
 preset = "strict"
-
-[tool.pyrefly.errors]
-# typing.override exists only from Python 3.12
-missing-override-decorator = false
