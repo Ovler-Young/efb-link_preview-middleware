@@ -7,7 +7,7 @@ from urllib.parse import quote
 import urllib.request
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import BinaryIO, Optional, cast
+from typing import BinaryIO, Optional, cast, override
 
 from ehforwarderbot import Middleware, Message, MsgType, coordinator
 from ehforwarderbot.types import InstanceID, ModuleID
@@ -157,6 +157,7 @@ class LinkPreviewMiddleware(Middleware):
     def sent_by_master(self, message: Message) -> bool:
         return message.deliver_to != coordinator.master
 
+    @override
     def process_message(self, message: Message) -> Optional[Message]:
         """
         Process a message with middleware
